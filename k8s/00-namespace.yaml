@@ -1,0 +1,6 @@
+# A dedicated namespace keeps every resource of this assignment grouped
+# together and gives a predictable DNS suffix: <service>.flask-mongo.svc.cluster.local
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: flask-mongo

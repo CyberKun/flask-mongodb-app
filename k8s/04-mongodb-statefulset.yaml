@@ -1,0 +1,59 @@
+# MongoDB StatefulSet with authentication enabled.
+# The official mongo image turns on --auth automatically and creates the root
+# user on first start when MONGO_INITDB_ROOT_USERNAME/PASSWORD are set and the
+# data directory is empty.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  namespace: flask-mongo
+  labels:
+    app: mongodb
+spec:
+  serviceName: mongodb          # the headless Service from 03-mongodb-service.yaml
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongodb
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      containers:
+        - name: mongodb
+          # 6.0 is the newest major version officially supported by pymongo 3.12
+          image: mongo:6.0
+          # Arguments starting with "--" are passed to mongod by the image entrypoint.
+          # Cap the WiredTiger cache so mongod stays well under the 500M memory limit.
+          args: ["--wiredTigerCacheSizeGB", "0.25"]
+          ports:
+            - containerPort: 27017
+              name: mongodb
+          envFrom:
+            - secretRef:
+                name: mongodb-secret
+          resources:
+            requests:
+              cpu: "200m"       # 0.2 CPU
+              memory: "250M"
+            limits:
+              cpu: "500m"       # 0.5 CPU
+              memory: "500M"
+          volumeMounts:
+            - name: mongodb-data
+              mountPath: /data/db   # where mongod stores its data files
+          readinessProbe:
+            tcpSocket:
+              port: 27017
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 27017
+            initialDelaySeconds: 30
+            periodSeconds: 20
+      volumes:
+        - name: mongodb-data
+          persistentVolumeClaim:
+            claimName: mongodb-pvc

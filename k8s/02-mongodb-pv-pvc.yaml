@@ -1,0 +1,37 @@
+# PersistentVolume: a piece of storage on the Minikube node.
+# Minikube persists files under /data across restarts, so hostPath /data/mongodb
+# survives pod deletion and `minikube stop`/`minikube start`.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mongodb-pv
+  labels:
+    app: mongodb
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain   # keep data even if the PVC is deleted
+  hostPath:
+    path: /data/mongodb
+    type: DirectoryOrCreate
+---
+# PersistentVolumeClaim: the MongoDB pod's request for storage.
+# It binds to the PV above because storageClassName, access mode and size match.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongodb-pvc
+  namespace: flask-mongo
+spec:
+  storageClassName: manual
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  selector:
+    matchLabels:
+      app: mongodb

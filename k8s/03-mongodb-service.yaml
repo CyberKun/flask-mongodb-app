@@ -1,0 +1,22 @@
+# Headless Service for MongoDB (type ClusterIP with clusterIP: None).
+# - ClusterIP-type services are reachable only from inside the cluster, so
+#   MongoDB is never exposed to the host or the internet.
+# - "Headless" means DNS returns the pod IP directly and gives each StatefulSet
+#   pod a stable name: mongodb-0.mongodb.flask-mongo.svc.cluster.local
+# - A StatefulSet requires a governing Service like this (spec.serviceName).
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: flask-mongo
+  labels:
+    app: mongodb
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: mongodb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: 27017

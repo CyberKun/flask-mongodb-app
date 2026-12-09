@@ -1,0 +1,22 @@
+# Horizontal Pod Autoscaler: keeps 2-5 Flask pods and adds pods when the
+# average CPU usage goes above 70% of the CPU *request* (200m), i.e. ~140m.
+# Requires the metrics-server addon: `minikube addons enable metrics-server`.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: flask-app-hpa
+  namespace: flask-mongo
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flask-app
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
