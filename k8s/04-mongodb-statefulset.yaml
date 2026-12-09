@@ -43,16 +43,26 @@ spec:
           volumeMounts:
             - name: mongodb-data
               mountPath: /data/db   # where mongod stores its data files
+          # On first start the image runs a temporary mongod (bound to localhost
+          # only) to create the root user. That can take over a minute under a
+          # 0.5 CPU limit. The startup probe allows up to 5 minutes; liveness and
+          # readiness checks begin only after it succeeds. Without it, a liveness
+          # restart in the middle of initialisation leaves a data directory with
+          # no root user, and every login fails.
+          startupProbe:
+            tcpSocket:
+              port: 27017
+            periodSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             tcpSocket:
               port: 27017
-            initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
               port: 27017
-            initialDelaySeconds: 30
             periodSeconds: 20
+            failureThreshold: 3
       volumes:
         - name: mongodb-data
           persistentVolumeClaim:
