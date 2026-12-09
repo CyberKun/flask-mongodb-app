@@ -303,6 +303,34 @@ The HPA waits for its default 5-minute scale-down stabilisation window, then ret
 - **MongoDB OOMKilled on first start (Docker Desktop Kubernetes only).** On Docker Desktop's built-in cluster, `/data` on the node is RAM-backed (tmpfs). Files that MongoDB wrote to the hostPath volume therefore showed up as about 300 MB of `shmem` in the pod's memory usage (`/sys/fs/cgroup/memory.stat`). When the image's init script started `mongosh` to create the root user, the container went over its 500M limit and was killed. The restart then left a data directory with no root user, so every login failed with `UserNotFound`. Two fixes: a `startupProbe` now gives initialisation up to 5 minutes before liveness checks begin, and on Docker Desktop the PV's `hostPath` should point at a disk-backed directory such as `/var/lib/k8s-pvs/mongodb-data`. On Minikube, `/data` is disk-backed and persisted, so the default path works as-is.
 - **PV stuck in `Released`** after the PVC is deleted. This is the expected effect of `Retain`. Delete and re-create the PV (`kubectl delete pv mongodb-pv && kubectl apply -f k8s/02-mongodb-pv-pvc.yaml`).
 
+## Screenshots
+
+Captured from a deployment of these manifests on Docker Desktop's built-in Kubernetes (kubeadm, v1.36, metrics-server installed).
+
+**All resources running.** 5 Flask pods, MongoDB, both Services, the Bound PVC and the HPA. This was taken just after the load test, while the HPA was still at 5 replicas during its scale-down window.
+
+![All resources running](screenshots/1-resources.png)
+
+**App reachable on localhost** through `kubectl port-forward svc/flask-service 5000:5000`.
+
+![App in the browser](screenshots/2-browser.png)
+
+**POST and GET `/data`.** Data is written to and read back from the authenticated MongoDB. The GET returns two documents because the POST had been run once before.
+
+![POST and GET /data](screenshots/3-curl.png)
+
+**DNS configuration inside a Flask pod.** Queries go to CoreDNS at `10.96.0.10`, with the namespace search path.
+
+![DNS config inside a Flask pod](screenshots/4-dns.png)
+
+**HPA scaling under load.** CPU goes above the 70% target and replicas increase from 2 to 4.
+
+![HPA scaling from 2 to 4](screenshots/5-hpa-progress.png)
+
+**HPA at the maximum of 5 replicas.**
+
+![HPA at 5 replicas](screenshots/5-hpa.png)
+
 ## Cookie point: why use a Python virtual environment?
 
 - **Isolation:** each project gets its own packages, so this project's Flask 2.0.2 does not conflict with another project's Flask 3.x.
